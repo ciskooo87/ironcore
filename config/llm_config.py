@@ -6,18 +6,18 @@ from config.settings import settings
 
 class LLMConfig:
     """Configurações para o modelo LLM local fine-tuned"""
-    
+
     # Modelo
     MODEL_PATH = settings.LLM_MODEL_PATH
     DEVICE = settings.LLM_DEVICE
-    
+
     # Parâmetros de geração
     MAX_TOKENS = settings.LLM_MAX_TOKENS
     TEMPERATURE = settings.LLM_TEMPERATURE
     TOP_P = 0.9
     TOP_K = 50
     REPETITION_PENALTY = 1.1
-    
+
     # Prompts de sistema
     SYSTEM_PROMPT = '''Você é o IronCore AI, um assistente especializado em análise de dados e planejamento de ações.
 Sua função é:
@@ -33,7 +33,7 @@ Sempre seja:
 - Prático e acionável
 - Claro sobre prioridades
 '''
-    
+
     # Templates de prompts
     ANALYSIS_PROMPT_TEMPLATE = '''Com base nos seguintes fatos extraídos do projeto "{project_name}":
 
@@ -47,7 +47,7 @@ Por favor:
 
 Forneça sua análise de forma estruturada.
 '''
-    
+
     ACTION_PLAN_PROMPT_TEMPLATE = '''Com base na seguinte análise do projeto "{project_name}":
 
 {analysis}

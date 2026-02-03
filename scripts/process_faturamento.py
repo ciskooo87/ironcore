@@ -2,16 +2,17 @@
 Processa a base de faturamento completa
 """
 import requests
-import json
 from pathlib import Path
 
 BASE_URL = "http://localhost:8000/api/v1"
 PROJECT_ID = 3
 
+
 def print_section(title):
     print("\n" + "="*70)
     print(f"  {title}")
     print("="*70)
+
 
 print_section("PROCESSAMENTO BASE FATURAMENTO")
 
@@ -46,8 +47,8 @@ response = requests.post(f"{BASE_URL}/processing/upload/{upload_id}/process")
 if response.status_code == 200:
     result = response.json()
     processed_id = result['processed_id']
-    
-    print(f"\n✓ Processamento concluído!")
+
+    print("\n✓ Processamento concluído!")
     print(f"  Processed ID: {processed_id}")
     print(f"  Quality Score: {result['quality_score']}/100")
     print(f"  Fatos extraídos: {result['facts_count']}")
@@ -63,16 +64,16 @@ response = requests.get(f"{BASE_URL}/processing/processed/{processed_id}/facts")
 if response.status_code == 200:
     facts_data = response.json()
     extracted = facts_data.get('extracted_facts', {})
-    
-    print(f"\n📊 Total de fatos: {len(extracted)}\n")
-    
+
+    print(f"\n Total de fatos: {len(extracted)}\n")
+
     for i, (fact_name, fact_data) in enumerate(extracted.items(), 1):
         print(f"{i}. {fact_name}")
-        
+
         if isinstance(fact_data, dict):
             fact_type = fact_data.get('type', 'unknown')
             value = fact_data.get('value')
-            
+
             if fact_type == 'error':
                 print(f"   ⚠️  Erro: {fact_data.get('error')}")
             elif isinstance(value, dict):

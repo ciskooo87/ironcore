@@ -23,7 +23,7 @@ def create_project(
 ):
     """Cria um novo projeto"""
     setup = ProjectSetup(db)
-    
+
     try:
         db_project = setup.create_project(project)
         return db_project
@@ -55,13 +55,13 @@ def get_project(
     """Obtém detalhes de um projeto"""
     setup = ProjectSetup(db)
     project = setup.get_project(project_id)
-    
+
     if not project:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project {project_id} not found"
         )
-    
+
     return project
 
 
@@ -74,13 +74,13 @@ def update_project(
     """Atualiza um projeto"""
     setup = ProjectSetup(db)
     project = setup.update_project(project_id, update_data)
-    
+
     if not project:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project {project_id} not found"
         )
-    
+
     return project
 
 
@@ -92,13 +92,13 @@ def delete_project(
     """Deleta um projeto"""
     setup = ProjectSetup(db)
     success = setup.delete_project(project_id)
-    
+
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project {project_id} not found"
         )
-    
+
     return None
 
 
@@ -110,13 +110,13 @@ def get_project_stats(
     """Obtém estatísticas do projeto"""
     setup = ProjectSetup(db)
     stats = setup.get_project_stats(project_id)
-    
+
     if not stats:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project {project_id} not found"
         )
-    
+
     return stats
 
 
@@ -129,13 +129,13 @@ def configure_column_mapping(
     """Configura mapeamento de colunas"""
     setup = ProjectSetup(db)
     project = setup.configure_column_mapping(project_id, mapping)
-    
+
     if not project:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project {project_id} not found"
         )
-    
+
     return {"message": "Column mapping configured successfully"}
 
 
@@ -148,11 +148,11 @@ def configure_facts(
     """Configura fatos a extrair"""
     setup = ProjectSetup(db)
     project = setup.configure_facts(project_id, facts)
-    
+
     if not project:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project {project_id} not found"
         )
-    
+
     return {"message": "Facts configured successfully"}

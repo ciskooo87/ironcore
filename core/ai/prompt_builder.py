@@ -1,13 +1,13 @@
 ﻿"""
 IronCore - Construtor de Prompts para LLM
 """
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any, Optional
 import json
 
 
 class PromptBuilder:
     """Construtor de prompts otimizados para análise de dados"""
-    
+
     def get_system_prompt(self) -> str:
         """Retorna o prompt de sistema base"""
         return '''Você é um analista de dados especializado em análise de negócios e geração de insights acionáveis.
@@ -26,25 +26,25 @@ Diretrizes:
 - Priorize ações por impacto
 - Use linguagem de negócios clara
 '''
-    
+
     def build_analysis_prompt(
         self,
         facts: Dict[str, Any],
         project_context: Optional[Dict[str, Any]] = None
     ) -> str:
         """Constrói prompt para análise de fatos"""
-        
+
         # Extrair fatos principais
         extracted_facts = facts.get('extracted_facts', {})
-        
+
         # Formatar fatos de forma legível
         facts_text = self._format_facts(extracted_facts)
-        
+
         # Adicionar contexto do projeto se disponível
         context_text = ""
         if project_context:
             context_text = f"\n\nContexto do Projeto:\n- Nome: {project_context.get('name', 'N/A')}\n- Descrição: {project_context.get('description', 'N/A')}"
-        
+
         prompt = f'''Analise os seguintes dados de negócio:{context_text}
 
 DADOS EXTRAÍDOS:
@@ -67,20 +67,20 @@ Por favor, forneça uma análise estruturada incluindo:
 
 Seja conciso, objetivo e focado em ações.
 '''
-        
+
         return prompt
-    
+
     def build_action_plan_prompt(
         self,
         analysis: Dict[str, Any],
         facts: Dict[str, Any]
     ) -> str:
         """Constrói prompt para geração de plano de ação"""
-        
+
         summary = analysis.get('summary', '')
         insights = analysis.get('insights', [])
         recommendations = analysis.get('recommendations', [])
-        
+
         prompt = f'''Com base na seguinte análise de dados, gere um plano de ação detalhado:
 
 RESUMO DA ANÁLISE:
@@ -110,30 +110,30 @@ Formato:
 
 Comece agora:
 '''
-        
+
         return prompt
-    
+
     def _format_facts(self, facts: Dict[str, Any]) -> str:
         """Formata fatos para apresentação legível"""
-        
+
         formatted_lines = []
-        
+
         for fact_name, fact_data in facts.items():
             if not isinstance(fact_data, dict):
                 continue
-            
+
             fact_type = fact_data.get('type', 'unknown')
             value = fact_data.get('value')
-            
+
             # Formatação baseada no tipo
             if fact_type == 'error':
                 continue  # Pular erros
-            
+
             elif fact_type in ['sum', 'mean', 'average_ticket']:
                 unit = fact_data.get('unit', '')
                 if isinstance(value, (int, float)):
                     formatted_lines.append(f"• {fact_name}: {value:,.2f} {unit}")
-            
+
             elif fact_type in ['ranking', 'aggregated_sum', 'distribution']:
                 if isinstance(value, dict):
                     formatted_lines.append(f"\n• {fact_name}:")
@@ -145,10 +145,10 @@ Comece agora:
                             formatted_lines.append(f"  - {key}: {val}")
                     if len(value) > 10:
                         formatted_lines.append(f"  ... e mais {len(value) - 10} itens")
-            
+
             elif fact_type == 'growth':
                 formatted_lines.append(f"• {fact_name}: {value}% {fact_data.get('column', '')}")
-            
+
             else:
                 # Formato genérico
                 if isinstance(value, (int, float)):
@@ -157,16 +157,16 @@ Comece agora:
                     formatted_lines.append(f"\n• {fact_name}:")
                     for k, v in list(value.items())[:10]:
                         formatted_lines.append(f"  - {k}: {v}")
-        
+
         return '\n'.join(formatted_lines)
-    
+
     def build_comparison_prompt(
         self,
         current_facts: Dict[str, Any],
         previous_facts: Dict[str, Any]
     ) -> str:
         """Constrói prompt para análise comparativa"""
-        
+
         prompt = f'''Compare os seguintes períodos e identifique mudanças significativas:
 
 PERÍODO ATUAL:
@@ -183,9 +183,9 @@ Identifique:
 
 Seja específico e quantifique quando possível.
 '''
-        
+
         return prompt
-    
+
     def build_deep_dive_prompt(
         self,
         fact_name: str,
@@ -193,7 +193,7 @@ Seja específico e quantifique quando possível.
         context: Optional[Dict[str, Any]] = None
     ) -> str:
         """Constrói prompt para análise profunda de um fato específico"""
-        
+
         prompt = f'''Faça uma análise detalhada do seguinte indicador:
 
 INDICADOR: {fact_name}
@@ -210,5 +210,5 @@ Forneça:
 
 Seja técnico mas acessível.
 '''
-        
+
         return prompt

@@ -70,7 +70,7 @@ class ProjectResponse(ProjectBase):
     created_at: datetime
     updated_at: datetime
     last_analysis: Optional[datetime] = None
-    
+
     class Config:
         from_attributes = True
 
@@ -98,7 +98,7 @@ class DataUploadResponse(DataUploadBase):
     error_message: Optional[str] = None
     uploaded_at: datetime
     processed_at: Optional[datetime] = None
-    
+
     class Config:
         from_attributes = True
 
@@ -111,7 +111,7 @@ class ProcessedDataResponse(BaseModel):
     statistics: Optional[Dict[str, Any]] = None
     quality_score: Optional[float] = None
     processed_at: datetime
-    
+
     class Config:
         from_attributes = True
 
@@ -131,7 +131,7 @@ class AnalysisCreate(BaseModel):
 class AnalysisResponse(AnalysisCreate):
     id: int
     analyzed_at: datetime
-    
+
     class Config:
         from_attributes = True
 
@@ -169,7 +169,7 @@ class ActionPlanResponse(ActionPlanCreate):
     created_at: datetime
     updated_at: datetime
     completed_at: Optional[datetime] = None
-    
+
     class Config:
         from_attributes = True
 
@@ -186,7 +186,7 @@ class ActionUpdateCreate(BaseModel):
 class ActionUpdateResponse(ActionUpdateCreate):
     id: int
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
 
@@ -194,11 +194,10 @@ class ActionUpdateResponse(ActionUpdateCreate):
 # File Upload Schema
 class FileUploadRequest(BaseModel):
     project_id: int
-    
+
     @field_validator('project_id')
     @classmethod
     def validate_project_id(cls, v):
         if v <= 0:
             raise ValueError('project_id must be positive')
         return v
-

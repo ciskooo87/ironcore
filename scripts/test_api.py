@@ -36,12 +36,12 @@ def test_create_project():
             "Taxa de conversão"
         ]
     }
-    
+
     try:
         response = requests.post(f"{BASE_URL}/projects/", json=project_data)
         print(f"\nCreate Project: {response.status_code}")
         print(json.dumps(response.json(), indent=2))
-        
+
         if response.status_code == 201:
             return response.json()['id']
         return None
@@ -67,25 +67,25 @@ def main():
     print("=" * 60)
     print("IRONCORE API - TESTES RÁPIDOS")
     print("=" * 60)
-    
+
     # Health check
     if not test_health():
         print("\n✗ API não está respondendo!")
         print("Certifique-se de que a API está rodando em http://localhost:8000")
         return
-    
+
     print("\n✓ API está funcionando!")
-    
+
     # Criar projeto
     project_id = test_create_project()
-    
+
     if project_id:
         print(f"\n✓ Projeto criado com ID: {project_id}")
-    
+
     # Listar projetos
     if test_list_projects():
         print("\n✓ Listagem de projetos OK!")
-    
+
     print("\n" + "=" * 60)
     print("TESTES CONCLUÍDOS")
     print("=" * 60)

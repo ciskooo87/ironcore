@@ -12,15 +12,15 @@ logger = logging.getLogger(__name__)
 
 class JSONParser:
     """Parser especializado para arquivos JSON"""
-    
+
     def parse(self, file_path: Path, **kwargs) -> pd.DataFrame:
         """
         Parse arquivo JSON
-        
+
         Args:
             file_path: Caminho do arquivo
             **kwargs: Argumentos adicionais para pd.read_json
-            
+
         Returns:
             DataFrame com os dados
         """
@@ -32,23 +32,23 @@ class JSONParser:
                 return df
             except:
                 pass
-            
+
             # Tentar ler como JSON normal
             df = pd.read_json(file_path, **kwargs)
             logger.info("JSON parsed successfully")
             return df
-            
+
         except Exception as e:
             logger.error(f"Error parsing JSON file: {e}")
             raise ValueError(f"Failed to parse JSON file: {e}")
-    
+
     def parse_raw(self, file_path: Path) -> Any:
         """
         Parse JSON e retorna estrutura raw (dict/list)
-        
+
         Args:
             file_path: Caminho do arquivo
-            
+
         Returns:
             Estrutura Python (dict ou list)
         """
@@ -60,40 +60,40 @@ class JSONParser:
         except Exception as e:
             logger.error(f"Error loading raw JSON: {e}")
             raise ValueError(f"Failed to load JSON: {e}")
-    
+
     def normalize_nested(self, file_path: Path, record_path: Optional[List[str]] = None) -> pd.DataFrame:
         """
         Normaliza JSON nested em DataFrame flat
-        
+
         Args:
             file_path: Caminho do arquivo
             record_path: Caminho para os registros no JSON nested
-            
+
         Returns:
             DataFrame normalizado
         """
         try:
             data = self.parse_raw(file_path)
-            
+
             if record_path:
                 df = pd.json_normalize(data, record_path=record_path)
             else:
                 df = pd.json_normalize(data)
-            
+
             logger.info("Nested JSON normalized to flat DataFrame")
             return df
-            
+
         except Exception as e:
             logger.error(f"Error normalizing nested JSON: {e}")
             raise ValueError(f"Failed to normalize JSON: {e}")
-    
+
     def get_metadata(self, df: pd.DataFrame) -> Dict[str, Any]:
         """
         Extrai metadados do DataFrame
-        
+
         Args:
             df: DataFrame
-            
+
         Returns:
             Dict com metadados
         """

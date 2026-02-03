@@ -2,15 +2,15 @@
 Testa integração completa com AI
 """
 import requests
-import json
-import time
 
 BASE_URL = "http://localhost:8000/api/v1"
+
 
 def print_section(title):
     print("\n" + "="*70)
     print(f"  {title}")
     print("="*70)
+
 
 print_section("TESTE DE INTEGRAÇÃO AI - IRONCORE")
 
@@ -28,7 +28,7 @@ if result['status'] != 'connected':
     print(f"Sugestão: {result.get('suggestion', 'N/A')}")
     exit(1)
 
-print(f"\n✓ LLM conectado!")
+print("\n✓ LLM conectado!")
 print(f"Modelos disponíveis: {', '.join(result.get('available_models', []))}")
 
 # 2. Usar o processed_id da análise anterior
@@ -44,29 +44,29 @@ response = requests.post(f"{BASE_URL}/ai/analyze/{PROCESSED_ID}?model=llama3.1:8
 if response.status_code == 200:
     result = response.json()
     analysis_id = result['analysis_id']
-    
-    print(f"\n✓ Análise concluída!")
+
+    print("\n✓ Análise concluída!")
     print(f"Analysis ID: {analysis_id}")
     print(f"Modelo usado: {result['model_used']}")
-    
+
     analysis = result['analysis']
-    
-    print(f"\n📝 RESUMO:")
+
+    print("\n RESUMO:")
     print(f"  {analysis['summary']}")
-    
+
     print(f"\n💡 INSIGHTS ({len(analysis['insights'])}):")
     for i, insight in enumerate(analysis['insights'][:5], 1):
         print(f"  {i}. {insight}")
-    
+
     if analysis['anomalies']:
         print(f"\n⚠️  ANOMALIAS ({len(analysis['anomalies'])}):")
         for i, anomaly in enumerate(analysis['anomalies'][:3], 1):
             print(f"  {i}. {anomaly}")
-    
+
     print(f"\n🎯 RECOMENDAÇÕES ({len(analysis['recommendations'])}):")
     for i, rec in enumerate(analysis['recommendations'][:5], 1):
         print(f"  {i}. {rec}")
-    
+
 else:
     print(f"\n✗ Erro na análise: {response.json()}")
     exit(1)
@@ -74,22 +74,22 @@ else:
 # 3. Gerar plano de ação
 print_section("3. GERANDO PLANO DE AÇÃO")
 
-print(f"\nGerando ações baseadas na análise...")
+print("\nGerando ações baseadas na análise...")
 print("⏳ LLM está gerando plano de ação...")
 
 response = requests.post(f"{BASE_URL}/ai/generate-action-plan/{analysis_id}")
 
 if response.status_code == 200:
     result = response.json()
-    
-    print(f"\n✓ Plano de ação gerado!")
+
+    print("\n✓ Plano de ação gerado!")
     print(f"Total de ações: {result['total_actions']}")
-    
+
     print(f"\n📋 AÇÕES PRIORITÁRIAS:")
     for i, action in enumerate(result['actions'][:10], 1):
         priority_emoji = {"high": "🔴", "medium": "🟡", "low": "🟢"}
         emoji = priority_emoji.get(action['priority'], "⚪")
-        
+
         print(f"\n  {i}. {emoji} {action['title']}")
         print(f"     Prioridade: {action['priority'].upper()}")
         print(f"     Categoria: {action['category']}")
@@ -119,4 +119,3 @@ print(f"""
   - Análise: {BASE_URL}/ai/analysis/{analysis_id}
   - Docs: http://localhost:8000/docs
 """)
-

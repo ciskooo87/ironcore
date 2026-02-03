@@ -1,0 +1,50 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Data files (opcional - comente se quiser subir)
+*.csv
+*.xlsx
+*.xls
+*.json
+data/raw/*
+data/processed/*
+
+# Temporary
+*.tmp
+*.temp
+.cache/
+
+# Streamlit
+.streamlit/
+
+# Uploads
+uploads/*
+!uploads/.gitkeep

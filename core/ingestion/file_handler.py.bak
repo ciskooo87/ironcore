@@ -1,0 +1,253 @@
+﻿"""
+IronCore - Handler Principal de Arquivos
+"""
+import hashlib
+import shutil
+from pathlib import Path
+from typing import Dict, Optional, Any, Tuple
+import pandas as pd
+import logging
+from datetime import datetime
+
+from config.settings import settings
+from core.ingestion.parsers.csv_parser import CSVParser
+from core.ingestion.parsers.excel_parser import ExcelParser
+from core.ingestion.parsers.json_parser import JSONParser
+
+logger = logging.getLogger(__name__)
+
+
+class FileHandler:
+    """Handler principal para upload e processamento de arquivos"""
+    
+    def __init__(self):
+        self.csv_parser = CSVParser()
+        self.excel_parser = ExcelParser()
+        self.json_parser = JSONParser()
+        
+        # Mapeamento de extensões para parsers
+        self.parsers = {
+            'csv': self.csv_parser,
+            'xlsx': self.excel_parser,
+            'xls': self.excel_parser,
+            'json': self.json_parser,
+        }
+    
+    def validate_file(self, file_path: Path) -> Tuple[bool, Optional[str]]:
+        """
+        Valida um arquivo
+        
+        Args:
+            file_path: Caminho do arquivo
+            
+        Returns:
+            Tuple (is_valid, error_message)
+        """
+        # Verificar se arquivo existe
+        if not file_path.exists():
+            return False, "File does not exist"
+        
+        # Verificar extensão
+        extension = file_path.suffix.lower().lstrip('.')
+        if extension not in settings.ALLOWED_EXTENSIONS:
+            return False, f"File type '{extension}' not allowed. Allowed: {settings.ALLOWED_EXTENSIONS}"
+        
+        # Verificar tamanho
+        file_size = file_path.stat().st_size
+        max_size_bytes = self._parse_size(settings.MAX_UPLOAD_SIZE)
+        
+        if file_size > max_size_bytes:
+            return False, f"File too large. Max size: {settings.MAX_UPLOAD_SIZE}"
+        
+        # Verificar se está vazio
+        if file_size == 0:
+            return False, "File is empty"
+        
+        return True, None
+    
+    def calculate_hash(self, file_path: Path) -> str:
+        """
+        Calcula hash SHA256 do arquivo
+        
+        Args:
+            file_path: Caminho do arquivo
+            
+        Returns:
+            Hash SHA256 em hexadecimal
+        """
+        sha256_hash = hashlib.sha256()
+        
+        with open(file_path, "rb") as f:
+            # Ler em chunks para arquivos grandes
+            for byte_block in iter(lambda: f.read(4096), b""):
+                sha256_hash.update(byte_block)
+        
+        return sha256_hash.hexdigest()
+    
+    def save_upload(
+        self,
+        source_path: Path,
+        project_name: str,
+        original_filename: str
+    ) -> Tuple[Path, Dict[str, Any]]:
+        """
+        Salva arquivo uploaded na estrutura do projeto
+        
+        Args:
+            source_path: Caminho do arquivo original
+            project_name: Nome do projeto
+            original_filename: Nome original do arquivo
+            
+        Returns:
+            Tuple (saved_path, metadata)
+        """
+        # Criar diretório do projeto
+        project_dir = settings.RAW_DATA_DIR / project_name
+        project_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Gerar nome único com timestamp
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        extension = Path(original_filename).suffix
+        new_filename = f"{timestamp}_{original_filename}"
+        
+        destination = project_dir / new_filename
+        
+        # Copiar arquivo
+        shutil.copy2(source_path, destination)
+        
+        # Calcular hash
+        file_hash = self.calculate_hash(destination)
+        
+        # Metadados
+        metadata = {
+            "original_filename": original_filename,
+            "saved_filename": new_filename,
+            "file_path": str(destination),
+            "file_size": destination.stat().st_size,
+            "file_hash": file_hash,
+            "uploaded_at": datetime.now().isoformat(),
+        }
+        
+        logger.info(f"File saved: {destination}")
+        return destination, metadata
+    
+    def parse_file(
+        self,
+        file_path: Path,
+        file_type: Optional[str] = None,
+        **kwargs
+    ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+        """
+        Parse arquivo e extrai metadados
+        
+        Args:
+            file_path: Caminho do arquivo
+            file_type: Tipo do arquivo (opcional, detecta automaticamente)
+            **kwargs: Argumentos adicionais para o parser
+            
+        Returns:
+            Tuple (dataframe, metadata)
+        """
+        # Detectar tipo se não fornecido
+        if not file_type:
+            file_type = file_path.suffix.lower().lstrip('.')
+        
+        # Obter parser apropriado
+        parser = self.parsers.get(file_type)
+        if not parser:
+            raise ValueError(f"No parser available for file type: {file_type}")
+        
+        # Parse arquivo
+        try:
+            df = parser.parse(file_path, **kwargs)
+            metadata = parser.get_metadata(df)
+            
+            logger.info(f"File parsed successfully: {file_path.name}")
+            return df, metadata
+            
+        except Exception as e:
+            logger.error(f"Error parsing file {file_path.name}: {e}")
+            raise
+    
+    def preview_data(
+        self,
+        file_path: Path,
+        n_rows: int = 10
+    ) -> Dict[str, Any]:
+        """
+        Gera preview dos dados do arquivo
+        
+        Args:
+            file_path: Caminho do arquivo
+            n_rows: Número de linhas para preview
+            
+        Returns:
+            Dict com preview e metadados
+        """
+        df, metadata = self.parse_file(file_path)
+        
+        preview = {
+            "metadata": metadata,
+            "head": df.head(n_rows).to_dict(orient='records'),
+            "sample": df.sample(min(n_rows, len(df))).to_dict(orient='records') if len(df) > n_rows else [],
+            "column_stats": self._get_column_stats(df),
+        }
+        
+        return preview
+    
+    def _get_column_stats(self, df: pd.DataFrame) -> Dict[str, Any]:
+        """
+        Calcula estatísticas básicas das colunas
+        
+        Args:
+            df: DataFrame
+            
+        Returns:
+            Dict com estatísticas por coluna
+        """
+        stats = {}
+        
+        for col in df.columns:
+            col_stats = {
+                "dtype": str(df[col].dtype),
+                "null_count": int(df[col].isnull().sum()),
+                "null_percentage": float(df[col].isnull().sum() / len(df) * 100),
+                "unique_count": int(df[col].nunique()),
+            }
+            
+            # Estatísticas numéricas
+            if pd.api.types.is_numeric_dtype(df[col]):
+                col_stats.update({
+                    "mean": float(df[col].mean()) if not df[col].isnull().all() else None,
+                    "std": float(df[col].std()) if not df[col].isnull().all() else None,
+                    "min": float(df[col].min()) if not df[col].isnull().all() else None,
+                    "max": float(df[col].max()) if not df[col].isnull().all() else None,
+                })
+            
+            stats[col] = col_stats
+        
+        return stats
+    
+    def _parse_size(self, size_str: str) -> int:
+        """
+        Converte string de tamanho para bytes
+        
+        Args:
+            size_str: String como "100MB", "1GB"
+            
+        Returns:
+            Tamanho em bytes
+        """
+        units = {"B": 1, "KB": 1024, "MB": 1024**2, "GB": 1024**3, "TB": 1024**4}
+        
+        size_str = size_str.upper().strip()
+        
+        for unit, multiplier in units.items():
+            if size_str.endswith(unit):
+                number = float(size_str[:-len(unit)])
+                return int(number * multiplier)
+        
+        # Se não tem unidade, assume bytes
+        return int(size_str)
+
+

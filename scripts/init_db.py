@@ -19,7 +19,7 @@ def main():
     """Inicializa o banco de dados"""
     logger.info("Initializing database...")
     logger.info(f"Database URL: {settings.DATABASE_URL}")
-    
+
     try:
         init_db()
         logger.info("✓ Database initialized successfully!")

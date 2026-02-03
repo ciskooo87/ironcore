@@ -2,7 +2,7 @@
 IronCore - Repositórios de Acesso a Dados
 """
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy.orm import sessionmaker
 from config.settings import settings
 from database.models import Base
 import logging

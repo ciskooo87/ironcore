@@ -6,7 +6,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import logging
-from pathlib import Path
 
 from config.settings import settings
 from database.repositories import init_db
@@ -35,7 +34,7 @@ async def lifespan(app: FastAPI):
     """Lifecycle manager para startup e shutdown"""
     # Startup
     logger.info("Starting IronCore API...")
-    
+
     # Inicializar banco de dados
     try:
         init_db()
@@ -43,17 +42,17 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Failed to initialize database: {e}")
         raise
-    
+
     # Criar diretórios necessários
-    for directory in [settings.DATA_DIR, settings.RAW_DATA_DIR, 
-                      settings.PROCESSED_DATA_DIR, settings.RESULTS_DIR, 
+    for directory in [settings.DATA_DIR, settings.RAW_DATA_DIR,
+                      settings.PROCESSED_DATA_DIR, settings.RESULTS_DIR,
                       settings.LOGS_DIR, settings.MODELS_DIR]:
         directory.mkdir(parents=True, exist_ok=True)
-    
+
     logger.info("IronCore API started successfully")
-    
+
     yield
-    
+
     # Shutdown
     logger.info("Shutting down IronCore API...")
 
@@ -129,7 +128,7 @@ app.include_router(ai_router, prefix="/api/v1")
 def main():
     """Entry point para execução via console"""
     import uvicorn
-    
+
     uvicorn.run(
         "api.main:app",
         host=settings.API_HOST,
@@ -141,4 +140,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

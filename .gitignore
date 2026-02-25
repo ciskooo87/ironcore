@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 __pycache__/
 *.py[cod]
 *.class
@@ -48,3 +48,9 @@ data/processed/*
 # Uploads
 uploads/*
 !uploads/.gitkeep
+
+!data/sample_base.csv
+
+views/*.parquet
+views/*.csv
+facts.jsonl

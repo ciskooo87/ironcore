@@ -1,209 +1,66 @@
-﻿# ⚡ IronCore
+# IronCore - Pipeline Determinístico + Análise LLM Local
 
-**Plataforma Inteligente de Análise de Dados com IA**
+## Setup (Ubuntu VM)
 
-Transforme dados em insights acionáveis com o poder da IA Local.
-
----
-
-## 🎯 Características
-
-### 📊 **Executive Snapshot**
-- KPIs principais à vista
-- Status semântico claro
-- Delta visual imediato
-
-### 🤖 **Análise com IA**
-- LLM local (Ollama) para análise inteligente
-- Insights automáticos
-- Detecção de anomalias
-- Geração de planos de ação
-
-### 📂 **Gestão de Projetos**
-- Múltiplos projetos simultâneos
-- Configuração de fatos customizados
-- Histórico completo
-
-### 📤 **Upload e Processamento**
-- Suporte CSV, Excel, JSON
-- Validação de qualidade (5 dimensões)
-- Pipeline automatizado
-
----
-
-## 🚀 Quick Start
-
-### Pré-requisitos
-
-- Python 3.10+
-- Ollama instalado ([ollama.ai](https://ollama.ai))
-- Modelo LLM baixado (llama3.1 ou mistral)
-
-### Instalação
-
-\\\ash
-# 1. Clone o repositório
-git clone <seu-repo>
-cd ironcore
-
-# 2. Crie ambiente virtual
-python -m venv venv
-
-# 3. Ative o ambiente
-# Windows:
-.\venv\Scripts\Activate
-# Linux/Mac:
-source venv/bin/activate
-
-# 4. Instale dependências
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+```
 
-# 5. Inicialize o banco de dados
-python scripts/init_db.py
+Opcional `.env`:
 
-# 6. Baixe modelo LLM
-ollama pull llama3.1:8b
-\\\
+```env
+IRONCORE_DATA_DIR=data
+IRONCORE_VIEWS_DIR=views
+IRONCORE_ARTIFACTS_DIR=artifacts
+IRONCORE_FACTS_FILE=facts.jsonl
+IRONCORE_SUMMARY_FILE=summary_views.json
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.1:8b
+IRONCORE_ENTITY_DEFAULT=BRASFORMA
+```
 
-### Executar
+## Comandos Make
 
-**Terminal 1 - API:**
-\\\ash
-python -m uvicorn api.main:app --reload
-\\\
+```bash
+make setup
+make pipeline
+make ask q="o que devo decidir este mês?" file="data/sample_base.csv" period="2025-12"
+make eval
+```
 
-**Terminal 2 - Dashboard:**
-\\\ash
-streamlit run dashboard/app.py
-\\\
+## Pipeline obrigatório
 
-Acesse: **http://localhost:8501**
+1. `scripts/load_base.py` detecta Excel/CSV, normaliza período `YYYY-MM`, valida estrutura e gera `artifacts/base_profile.json`.
+2. `scripts/build_views.py` calcula visões mínimas (Financeira, Comercial, Operacional, Caixa & Liquidez, Eficiência / Produtividade), grava `views/*.parquet` e `summary_views.json`.
+3. `scripts/extract_facts.py` gera `facts.jsonl` com fatos atômicos (value, delta_mom, delta_yoy, benchmark, status, evidence) e índice `artifacts/facts_index.json`.
+4. `scripts/ask.py` seleciona fatos relevantes por período/pergunta, chama Ollama, valida schema JSON e salva `analysis.json`.
+5. `scripts/eval.py` executa regressão via `eval/questions.yml` e gera `eval/report.json`.
 
----
+## Demo end-to-end
 
-## 📁 Estrutura do Projeto
+```bash
+bash scripts/demo_run.sh
+```
 
-\\\
-ironcore/
-├── api/                    # API REST (FastAPI)
-│   ├── routes/            # Endpoints
-│   └── dependencies.py    # Dependências
-├── core/                   # Lógica de negócio
-│   ├── ingestion/         # Upload e parsing
-│   ├── processing/        # Processamento de dados
-│   └── ai/                # Integração IA
-├── database/              # Modelos e schemas
-├── dashboard/             # Interface Streamlit
-├── scripts/               # Utilitários
-└── data/                  # Dados (gitignored)
-\\\
+## Execução direta (DoD)
 
----
+```bash
+python scripts/load_base.py --file data/sample_base.csv
+python scripts/build_views.py --file data/sample_base.csv
+python scripts/extract_facts.py --views-dir views
+python scripts/ask.py --file data/sample_base.csv --period 2025-12 --q "o que devo decidir este mês?"
+python scripts/eval.py
+```
 
-## 🔌 API Endpoints
+## API mínima
 
-### Projetos
-- \POST /api/v1/projects/\ - Criar projeto
-- \GET /api/v1/projects/\ - Listar projetos
-- \GET /api/v1/projects/{id}/stats\ - Estatísticas
+- `POST /api/v1/pipeline/run` body: `{ "file_path": "data/sample_base.csv", "entity": "BRASFORMA" }`
+- `POST /api/v1/ai/ask` body: `{ "question": "Quais os riscos?", "period": "2025-12" }`
 
-### Upload
-- \POST /api/v1/uploads/\ - Upload arquivo
-- \GET /api/v1/uploads/{id}/preview\ - Preview
+## Suposições pragmáticas
 
-### Processamento
-- \POST /api/v1/processing/upload/{id}/process\ - Processar
-- \GET /api/v1/processing/processed/{id}/facts\ - Fatos extraídos
-
-### IA
-- \POST /api/v1/ai/analyze/{processed_id}\ - Analisar com IA
-- \POST /api/v1/ai/generate-action-plan/{analysis_id}\ - Gerar plano
-- \GET /api/v1/ai/project/{project_id}/analyses\ - Histórico
-
-**Documentação completa:** http://localhost:8000/docs
-
----
-
-## 🧪 Testes
-
-\\\ash
-# Testar pipeline completo
-python scripts/test_pipeline.py
-
-# Testar integração IA
-python scripts/test_ai_integration.py
-
-# Processar dados reais
-python scripts/process_faturamento.py
-\\\
-
----
-
-## 📊 Exemplo de Uso
-
-### 1. Criar Projeto
-\\\python
-POST /api/v1/projects/
-{
-  "name": "Análise de Vendas Q1",
-  "description": "Análise trimestral",
-  "file_type": "csv",
-  "update_frequency": "monthly"
-}
-\\\
-
-### 2. Upload e Processar
-- Upload via dashboard ou API
-- Processamento automático
-- Validação de qualidade
-
-### 3. Análise IA
-- Análise automática com LLM
-- Extração de insights
-- Geração de plano de ação
-
----
-
-## 🎨 Tecnologias
-
-- **Backend:** FastAPI, SQLAlchemy
-- **Frontend:** Streamlit
-- **IA:** Ollama (Llama 3.1 / Mistral)
-- **Processamento:** Pandas, Plotly
-- **Banco:** SQLite
-
----
-
-## 📝 Roadmap
-
-- [ ] Dashboard executivo completo
-- [ ] Múltiplos usuários
-- [ ] Alertas por email
-- [ ] Comparações temporais
-- [ ] Export PDF/PowerPoint
-- [ ] Integração ERP/CRM
-- [ ] Mobile app
-
----
-
-## 👥 Contribuindo
-
-Contribuições são bem-vindas! Abra issues e PRs.
-
----
-
-## 📄 Licença
-
-MIT License - veja LICENSE para detalhes
-
----
-
-## 🤝 Suporte
-
-- **Documentação:** http://localhost:8000/docs
-- **Issues:** GitHub Issues
-- **Email:** suporte@ironcore.com
-
----
-
-**Desenvolvido com ⚡ por [Seu Nome/Empresa]**
+- Quando benchmark não é fornecido, `benchmark=null` e status usa heurística por delta_mom.
+- `source_sheet` em fatos fica como `derived_view` quando origem exata não é inferível.
+- Runway e outros KPIs dependem das colunas disponíveis; ausência não quebra o pipeline e aparece em `missing_metrics`.

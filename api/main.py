@@ -1,4 +1,4 @@
-﻿"""
+"""
 IronCore - Aplicação FastAPI Principal
 """
 from fastapi import FastAPI, Request
@@ -15,6 +15,7 @@ from api.routes.projects import router as projects_router
 from api.routes.uploads import router as uploads_router
 from api.routes.processing import router as processing_router
 from api.routes.ai_analysis import router as ai_router
+from api.routes.pipeline import router as pipeline_router
 
 # Configurar logging
 logging.basicConfig(
@@ -122,6 +123,7 @@ app.include_router(projects_router, prefix="/api/v1")
 app.include_router(uploads_router, prefix="/api/v1")
 app.include_router(processing_router, prefix="/api/v1")
 app.include_router(ai_router, prefix="/api/v1")
+app.include_router(pipeline_router, prefix="/api/v1")
 
 
 # Entry point

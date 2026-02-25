@@ -32,11 +32,11 @@ class AnalysisItem(BaseModel):
 
 class AnalysisModel(BaseModel):
     period: str
-    executive_summary: List[AnalysisItem]
+    executive_summary: List[str]
     key_risks: List[AnalysisItem]
-    root_causes: List[AnalysisItem]
-    recommended_actions: List[AnalysisItem]
-    questions_to_management: List[AnalysisItem]
+    root_causes: List[AnalysisItem | str]
+    recommended_actions: List[AnalysisItem | str]
+    questions_to_management: List[str]
     limitations: List[str]
 
 

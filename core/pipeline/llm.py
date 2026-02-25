@@ -36,7 +36,7 @@ def _prompt(question: str, period: str, facts: list[dict[str, Any]]) -> str:
         "- Nunca recalcular números.\n"
         "- Nunca inventar causas sem evidência.\n"
         "- Separar claramente Fact vs Inference vs Hypothesis.\n"
-        "- Cada item deve ter confidence 0-1 e evidence_refs.\n"
+        "- key_risks deve conter objetos com confidence 0-1 e evidence_refs.\n- root_causes e recommended_actions podem ser texto; se objeto, exigir confidence/evidence_refs.\n- executive_summary, questions_to_management e limitations devem ser listas de strings.\n"
         "- Saída JSON válida no schema solicitado.\n"
         f"Pergunta: {question}\n"
         f"Período: {period}\n"
@@ -100,12 +100,21 @@ def run_eval_pipeline(config: PipelineConfig | None = None) -> dict:
             for field in required:
                 if field not in parsed:
                     raise ValueError(f"Missing field {field}")
-            for field in ["executive_summary", "key_risks", "root_causes", "recommended_actions", "questions_to_management"]:
+            for item in parsed.get("key_risks", []):
+                if not isinstance(item, dict):
+                    raise ValueError("key_risks items must be objects with confidence/evidence_refs")
+                if "confidence" not in item:
+                    raise ValueError("Missing confidence in key_risks")
+                if "evidence_refs" not in item:
+                    raise ValueError("Missing evidence_refs in key_risks")
+
+            for field in ["root_causes", "recommended_actions"]:
                 for item in parsed.get(field, []):
-                    if "confidence" not in item:
-                        raise ValueError(f"Missing confidence in {field}")
-                    if "evidence_refs" not in item:
-                        raise ValueError(f"Missing evidence_refs in {field}")
+                    if isinstance(item, dict):
+                        if "confidence" not in item:
+                            raise ValueError(f"Missing confidence in {field}")
+                        if "evidence_refs" not in item:
+                            raise ValueError(f"Missing evidence_refs in {field}")
             ok += 1
         except Exception as e:
             failures.append({"question": q, "error": str(e)})
